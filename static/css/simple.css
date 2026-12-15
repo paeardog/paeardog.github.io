@@ -570,6 +570,15 @@ html[data-theme="Light"] #background {
 	display: none;
 }
 
+.workbox:not(.stackbox) {
+	cursor: grab;
+}
+
+.workbox.is-dragging {
+	cursor: grabbing;
+	user-select: none;
+}
+
 .workbox>a {
 	flex: none;
 	color: var(--item_left_title_color);

@@ -290,6 +290,112 @@
 		handleScrollHint();
 	}
 
+	/* --------------------------- 站点 / 项目横滑 --------------------------- */
+	var railBoxes = Array.prototype.slice.call(document.querySelectorAll(".workbox:not(.stackbox)"));
+	var activeRail = null;
+	var reduceMotion = window.matchMedia &&
+		window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+	function railStep(box) {
+		var card = box.querySelector(".project");
+		if (!card) {
+			return box.clientWidth;
+		}
+		var gap = parseFloat(window.getComputedStyle(box).columnGap);
+		return card.offsetWidth + (isNaN(gap) ? 18 : gap);
+	}
+
+	railBoxes.forEach(function (box) {
+		var dragging = false;
+		var moved = false;
+		var startX = 0;
+		var startLeft = 0;
+
+		box.addEventListener("mouseenter", function () {
+			activeRail = box;
+		});
+		box.addEventListener("mouseleave", function () {
+			if (activeRail === box) {
+				activeRail = null;
+			}
+		});
+		box.addEventListener("dragstart", function (event) {
+			event.preventDefault();
+		});
+
+		function stopDrag() {
+			dragging = false;
+			box.classList.remove("is-dragging");
+			window.removeEventListener("pointermove", onPointerMove);
+			window.removeEventListener("pointerup", stopDrag);
+			window.removeEventListener("pointercancel", stopDrag);
+		}
+
+		function onPointerMove(event) {
+			if (!dragging) {
+				return;
+			}
+			var delta = event.clientX - startX;
+			if (!moved && Math.abs(delta) > 4) {
+				moved = true;
+				box.classList.add("is-dragging");
+			}
+			if (moved) {
+				box.scrollLeft = startLeft - delta;
+			}
+		}
+
+		box.addEventListener("pointerdown", function (event) {
+			if (event.pointerType === "touch" || event.button !== 0) {
+				return;
+			}
+			dragging = true;
+			moved = false;
+			startX = event.clientX;
+			startLeft = box.scrollLeft;
+			window.addEventListener("pointermove", onPointerMove);
+			window.addEventListener("pointerup", stopDrag);
+			window.addEventListener("pointercancel", stopDrag);
+		});
+
+		box.addEventListener("click", function (event) {
+			if (!moved) {
+				return;
+			}
+			moved = false;
+			event.preventDefault();
+			event.stopPropagation();
+		}, true);
+	});
+
+	document.addEventListener("keydown", function (event) {
+		if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
+			return;
+		}
+		var box = activeRail;
+		var focused = document.activeElement;
+		if (!box && focused && focused.closest) {
+			box = focused.closest(".workbox");
+			if (box && box.classList.contains("stackbox")) {
+				box = null;
+			}
+		}
+		if (!box) {
+			return;
+		}
+		var max = box.scrollWidth - box.clientWidth;
+		var right = event.key === "ArrowRight";
+		if (max <= 0 || (right && box.scrollLeft >= max - 1) || (!right && box.scrollLeft <= 1)) {
+			return;
+		}
+		event.preventDefault();
+		var left = box.scrollLeft + (right ? railStep(box) : -railStep(box));
+		box.scrollTo({
+			left: Math.max(0, Math.min(max, left)),
+			behavior: reduceMotion ? "auto" : "smooth"
+		});
+	});
+
 	/* --------------------------- 复制联系方式 --------------------------- */
 	function copyContact(text, element) {
 		var label = element ? element.querySelector("span") : null;
